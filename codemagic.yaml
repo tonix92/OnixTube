@@ -1,0 +1,42 @@
+# Codemagic: ndërton, nënshkruan dhe e dërgon OnixTube në App Store Connect / TestFlight
+# pa pasur nevojë për Mac. Udhëzimet janë te README.md, hapi 4.
+workflows:
+  onixtube-app-store:
+    name: OnixTube → App Store Connect
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: OnixTube API Key   # emri i çelësit që shton te Codemagic
+    environment:
+      groups:
+        - onixtube_secrets                  # përmban YOUTUBE_API_KEY (Codemagic → Environment variables)
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.onixtube.ios
+      vars:
+        APP_STORE_APP_ID: 0000000000        # Apple ID e app-it nga App Store Connect (App Information)
+      xcode: latest
+    scripts:
+      - name: Insert YouTube API key (from Codemagic secret YOUTUBE_API_KEY)
+        script: |
+          if [ -n "$YOUTUBE_API_KEY" ]; then
+            sed -i '' "s/PASTE_YOUR_YOUTUBE_API_KEY/$YOUTUBE_API_KEY/" OnixTube/Config.swift
+          fi
+      - name: Generate Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Increment build number
+        script: |
+          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APP_ID" || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+      - name: Build IPA
+        script: xcode-project build-ipa --project OnixTube.xcodeproj --scheme OnixTube
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
