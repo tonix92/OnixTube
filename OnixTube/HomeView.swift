@@ -1,189 +1,196 @@
 import SwiftUI
 import UIKit
 
+struct Site: Identifiable {
+    let id: String
+    let name: String
+    let subtitle: LocalizedStringKey
+    let url: URL
+    let symbol: String
+    let color: Color
+
+    static let all: [Site] = [
+        Site(id: "youtube", name: "YouTube", subtitle: "Optimized",
+             url: URL(string: "https://m.youtube.com")!, symbol: "play.rectangle.fill",
+             color: Color(red: 0.93, green: 0.20, blue: 0.18)),
+        Site(id: "ytmusic", name: "YouTube Music", subtitle: "Optimized",
+             url: URL(string: "https://music.youtube.com")!, symbol: "music.note",
+             color: Color(red: 0.85, green: 0.15, blue: 0.25)),
+        Site(id: "dailymotion", name: "Dailymotion", subtitle: "Browser",
+             url: URL(string: "https://www.dailymotion.com")!, symbol: "play.tv.fill",
+             color: Color(red: 0.13, green: 0.35, blue: 0.95)),
+        Site(id: "twitch", name: "Twitch", subtitle: "Browser",
+             url: URL(string: "https://m.twitch.tv")!, symbol: "bubble.left.fill",
+             color: Color(red: 0.57, green: 0.27, blue: 1.0)),
+        Site(id: "rumble", name: "Rumble", subtitle: "Browser",
+             url: URL(string: "https://rumble.com")!, symbol: "play.circle.fill",
+             color: Color(red: 0.42, green: 0.73, blue: 0.24)),
+        Site(id: "vimeo", name: "Vimeo", subtitle: "Browser",
+             url: URL(string: "https://vimeo.com/watch")!, symbol: "film.fill",
+             color: Color(red: 0.10, green: 0.68, blue: 0.85))
+    ]
+}
+
 struct HomeView: View {
-    @EnvironmentObject private var player: PlayerController
+    @EnvironmentObject private var browser: BrowserController
     @State private var query = ""
-    @State private var activeQuery = ""      // bosh = në trend
-    @State private var videos: [Video] = []
-    @State private var nextPage: String?
-    @State private var isLoading = false
-    @State private var error: String?
-    @State private var playlistTarget: Video?
+    @FocusState private var searchFocused: Bool
+
+    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
     var body: some View {
         NavigationStack {
-            Group {
-                if videos.isEmpty && !isLoading {
-                    emptyState
-                } else {
-                    List {
-                        ForEach(videos) { video in
-                            VideoListRow(video: video, list: videos, playlistTarget: $playlistTarget)
-                                .onAppear { if video.id == videos.last?.id { loadMore() } }
-                        }
-                        if isLoading {
-                            HStack { Spacer(); ProgressView(); Spacer() }
-                                .listRowSeparator(.hidden)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                    searchField
+                    LazyVGrid(columns: columns, spacing: 14) {
+                        ForEach(Site.all) { site in
+                            SiteTile(site: site) { browser.open(site.url) }
                         }
                     }
-                    .listStyle(.plain)
-                    .refreshable { await reload() }
+                    libraryRow
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 28)
+                .padding(.bottom, 30)
             }
-            .navigationTitle(activeQuery.isEmpty ? Text("Trending") : Text(activeQuery))
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: Text("Search or paste a YouTube link"))
-            .onSubmit(of: .search) { submit() }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { pasteLink() } label: { Image(systemName: "doc.on.clipboard") }
-                        .accessibilityLabel(Text("Paste link"))
-                }
+            .scrollDismissesKeyboard(.immediately)
+            .background(Color.black.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Library.Kind.self) { kind in
+                SavedListView(kind: kind)
             }
-            .sheet(item: $playlistTarget) { AddToPlaylistSheet(video: $0) }
-            .task { if videos.isEmpty { await reload() } }
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "play.rectangle.on.rectangle")
-                .font(.system(size: 46))
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text(verbatim: "OnixTube")
+                .font(.system(size: 42, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+            Image(systemName: "diamond.fill")
+                .font(.system(size: 16))
                 .foregroundColor(.onix)
-            Text("Watch anything in Picture in Picture")
-                .font(.headline)
-            Text(error ?? String(localized: "Search above, or copy a YouTube link and tap Paste."))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button { pasteLink() } label: {
-                Label("Paste link", systemImage: "doc.on.clipboard")
-            }
-            .buttonStyle(.borderedProminent)
+                .offset(y: -12)
+            Spacer()
         }
-        .padding(32)
     }
 
-    // MARK: - Veprimet
+    private var searchField: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField("Search or enter URL", text: $query)
+                .focused($searchFocused)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.webSearch)
+                .submitLabel(.go)
+                .onSubmit(submit)
+            if query.isEmpty {
+                Button(action: pasteAndGo) {
+                    Image(systemName: "doc.on.clipboard")
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel(Text("Paste link"))
+            } else {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.08)))
+    }
+
+    private var libraryRow: some View {
+        HStack(spacing: 12) {
+            libraryButton(.favorites, "Favorites", "heart", .pink)
+            libraryButton(.watchLater, "Watch Later", "bookmark", .onix)
+            libraryButton(.history, "History", "clock", .white)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.08)))
+    }
+
+    private func libraryButton(_ kind: Library.Kind, _ title: LocalizedStringKey, _ icon: String, _ tint: Color) -> some View {
+        NavigationLink(value: kind) {
+            VStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundColor(tint)
+                Text(title)
+                    .font(.footnote)
+                    .foregroundColor(.white.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 18)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
 
     private func submit() {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        if text.contains("/"), let id = VideoLink.videoID(from: text) {
-            openVideo(id)
+        browser.open(input: query)
+        query = ""
+        searchFocused = false
+    }
+
+    private func pasteAndGo() {
+        guard let text = UIPasteboard.general.string, text.contains("."),
+              let url = VideoLink.url(forInput: text) else {
+            browser.message = String(localized: "No link in the clipboard")
             return
         }
-        activeQuery = text
-        Task { await reload() }
-    }
-
-    private func pasteLink() {
-        guard let text = UIPasteboard.general.string, let id = VideoLink.videoID(from: text) else {
-            player.message = String(localized: "No YouTube link in the clipboard")
-            return
-        }
-        openVideo(id)
-    }
-
-    private func openVideo(_ id: String) {
-        Task {
-            let video = await YouTubeAPI.details(for: id)
-            player.play(video)
-        }
-    }
-
-    private func reload() async {
-        nextPage = nil
-        await load(reset: true)
-    }
-
-    private func loadMore() {
-        guard nextPage != nil, !isLoading else { return }
-        Task { await load(reset: false) }
-    }
-
-    private func load(reset: Bool) async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            let page = activeQuery.isEmpty
-                ? try await YouTubeAPI.trending(pageToken: reset ? nil : nextPage)
-                : try await YouTubeAPI.search(activeQuery, pageToken: reset ? nil : nextPage)
-            videos = reset ? page.videos : videos + page.videos.filter { v in !videos.contains { $0.id == v.id } }
-            nextPage = page.nextPageToken
-            error = nil
-        } catch {
-            if reset { videos = [] }
-            self.error = error.localizedDescription
-        }
+        browser.open(url)
     }
 }
 
-// MARK: - Rreshtat e videove
-
-struct VideoRow: View {
-    let video: Video
+struct SiteTile: View {
+    let site: Site
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            AsyncImage(url: video.thumbnail) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Color.white.opacity(0.08)
-            }
-            .frame(width: 128, height: 72)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(video.title)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(2)
-                if !video.channel.isEmpty {
-                    Text(video.channel)
-                        .font(.caption)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: site.name)
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(site.subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                }
+                Spacer(minLength: 20)
+                HStack {
+                    Spacer()
+                    Image(systemName: site.symbol)
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 58, height: 58)
+                        .background(site.color, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
-            Spacer(minLength: 0)
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
-        .contentShape(Rectangle())
-    }
-}
-
-/// Rresht që luan videon kur e prek, me menu të gjatë (shtyp e mbaj) dhe swipe.
-struct VideoListRow: View {
-    @EnvironmentObject private var player: PlayerController
-    @EnvironmentObject private var library: Library
-    let video: Video
-    let list: [Video]
-    @Binding var playlistTarget: Video?
-
-    var body: some View {
-        Button { player.play(video, in: list) } label: { VideoRow(video: video) }
-            .buttonStyle(.plain)
-            .contextMenu { menu }
-            .swipeActions(edge: .leading) {
-                Button { player.addToQueue(video) } label: { Label("Up Next", systemImage: "text.badge.plus") }
-                    .tint(.onix)
-            }
-            .swipeActions(edge: .trailing) {
-                Button { library.toggleFavorite(video) } label: {
-                    Label("Favorite", systemImage: library.isFavorite(video) ? "heart.slash" : "heart")
-                }
-                .tint(.pink)
-            }
-    }
-
-    @ViewBuilder private var menu: some View {
-        Button { player.play(video, in: list) } label: { Label("Play", systemImage: "play") }
-        Button { player.addToQueue(video) } label: { Label("Add to Up Next", systemImage: "text.badge.plus") }
-        Button { library.toggleFavorite(video) } label: {
-            if library.isFavorite(video) { Label("Remove from Favorites", systemImage: "heart.slash") }
-            else { Label("Add to Favorites", systemImage: "heart") }
-        }
-        Button { playlistTarget = video } label: { Label("Add to Playlist…", systemImage: "music.note.list") }
-        ShareLink(item: video.watchURL) { Label("Share", systemImage: "square.and.arrow.up") }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: site.name))
     }
 }

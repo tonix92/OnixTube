@@ -21,32 +21,32 @@ struct SettingsView: View {
                 }
 
                 Section("How to use") {
-                    Label("Search, or copy a YouTube link and tap Paste", systemImage: "doc.on.clipboard")
-                    Label("Long press a video for Up Next, Favorites and Playlists", systemImage: "hand.tap")
+                    Label("Open a site, sign in if you like, and play any video", systemImage: "play.rectangle")
                     Label("Tap PiP to keep watching over other apps", systemImage: "pip.enter")
+                    Label("Save videos to Favorites or Watch Later", systemImage: "heart")
+                    Label("Search, or paste any video link on the home screen", systemImage: "magnifyingglass")
                 }
 
                 Section {
                     Button("Clear watch history", role: .destructive) { confirmClear = true }
                 } footer: {
-                    Text("Your favorites, playlists and history are stored only on this device.")
+                    Text("Your favorites, watch later list and history are stored only on this device.")
                 }
 
                 Section("About") {
                     HStack { Text("Version"); Spacer(); Text(version).foregroundStyle(.secondary) }
                     Link("Privacy Policy", destination: Config.privacyPolicyURL)
-                    Link("YouTube Terms of Service", destination: Config.youtubeTermsURL)
-                    Link("Google Privacy Policy", destination: Config.googlePrivacyURL)
+                    Link("Support", destination: Config.supportURL)
                 }
 
                 Section {
                 } footer: {
-                    Text("OnixTube uses YouTube API Services and the official YouTube player. Videos and ads are provided by YouTube. OnixTube is not affiliated with or endorsed by YouTube or Google.")
+                    Text("OnixTube is a web browser for video websites. Videos, ads and accounts are provided by each website. OnixTube is not affiliated with YouTube, Google, Dailymotion, Twitch, Rumble or Vimeo.")
                 }
             }
             .navigationTitle("Settings")
             .confirmationDialog("Clear watch history?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Clear", role: .destructive) { library.clearHistory() }
+                Button("Clear", role: .destructive) { library.clear(.history) }
             }
         }
     }

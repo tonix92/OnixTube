@@ -1,92 +1,101 @@
 import Foundation
 
-/// Të preferuarat, playlist-at dhe historiku, të ruajtura vetëm në telefon.
+/// Të preferuarat, "Shiko më vonë" dhe historiku – të ruajtura vetëm në pajisje.
 final class Library: ObservableObject {
-    @Published private(set) var favorites: [Video] = []
-    @Published private(set) var playlists: [Playlist] = []
-    @Published private(set) var history: [Video] = []
+    enum Kind: String, Hashable, CaseIterable, Codable {
+        case favorites, watchLater, history
+    }
+
+    @Published private(set) var favorites: [SavedPage] = []
+    @Published private(set) var watchLater: [SavedPage] = []
+    @Published private(set) var history: [SavedPage] = []
 
     private struct Stored: Codable {
-        var favorites: [Video]
-        var playlists: [Playlist]
-        var history: [Video]
+        var favorites: [SavedPage]
+        var watchLater: [SavedPage]
+        var history: [SavedPage]
     }
 
     private let fileURL: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library.json")
+        return dir.appendingPathComponent("library-v2.json")
     }()
 
     init() { load() }
 
-    // MARK: Të preferuarat
-    func isFavorite(_ v: Video) -> Bool { favorites.contains { $0.id == v.id } }
-
-    func toggleFavorite(_ v: Video) {
-        if let i = favorites.firstIndex(where: { $0.id == v.id }) { favorites.remove(at: i) }
-        else { favorites.insert(v, at: 0) }
-        save()
+    func items(_ kind: Kind) -> [SavedPage] {
+        switch kind {
+        case .favorites: return favorites
+        case .watchLater: return watchLater
+        case .history: return history
+        }
     }
 
-    func removeFavorites(at offsets: IndexSet) {
-        favorites.remove(atOffsets: offsets); save()
+    func contains(_ url: URL?, in kind: Kind) -> Bool {
+        guard let url else { return false }
+        return items(kind).contains { $0.url == url }
     }
 
-    // MARK: Playlist-at
+    /// Shton ose heq një faqe. Kthen `true` nëse u shtua.
     @discardableResult
-    func createPlaylist(named name: String) -> Playlist {
-        let p = Playlist(name: name.isEmpty ? String(localized: "New playlist") : name)
-        playlists.append(p); save()
-        return p
+    func toggle(_ page: SavedPage, in kind: Kind) -> Bool {
+        var added = false
+        mutate(kind) { list in
+            if let i = list.firstIndex(where: { $0.url == page.url }) {
+                list.remove(at: i)
+            } else {
+                var p = page
+                p.date = Date()
+                list.insert(p, at: 0)
+                added = true
+            }
+        }
+        return added
     }
 
-    func renamePlaylist(_ id: UUID, to name: String) {
-        guard let i = playlists.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
-        playlists[i].name = name; save()
+    func remove(at offsets: IndexSet, from kind: Kind) {
+        mutate(kind) { $0.remove(atOffsets: offsets) }
     }
 
-    func deletePlaylists(at offsets: IndexSet) {
-        playlists.remove(atOffsets: offsets); save()
+    func clear(_ kind: Kind) {
+        mutate(kind) { $0.removeAll() }
     }
 
-    func add(_ v: Video, to id: UUID) {
-        guard let i = playlists.firstIndex(where: { $0.id == id }),
-              !playlists[i].videos.contains(where: { $0.id == v.id }) else { return }
-        playlists[i].videos.append(v); save()
+    func addToHistory(_ page: SavedPage) {
+        guard page.url.scheme?.hasPrefix("http") == true, !page.title.isEmpty else { return }
+        mutate(.history) { list in
+            if let first = list.first, first.url == page.url {
+                list[0].title = page.title
+                return
+            }
+            list.removeAll { $0.url == page.url }
+            list.insert(page, at: 0)
+            if list.count > 300 { list.removeLast(list.count - 300) }
+        }
     }
 
-    func removeVideos(at offsets: IndexSet, from id: UUID) {
-        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
-        playlists[i].videos.remove(atOffsets: offsets); save()
-    }
+    // MARK: - Ruajtja
 
-    func moveVideos(from source: IndexSet, to destination: Int, in id: UUID) {
-        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
-        playlists[i].videos.move(fromOffsets: source, toOffset: destination); save()
-    }
-
-    func playlist(_ id: UUID) -> Playlist? { playlists.first { $0.id == id } }
-
-    // MARK: Historiku
-    func addToHistory(_ v: Video) {
-        history.removeAll { $0.id == v.id }
-        history.insert(v, at: 0)
-        if history.count > 200 { history.removeLast(history.count - 200) }
+    private func mutate(_ kind: Kind, _ change: (inout [SavedPage]) -> Void) {
+        switch kind {
+        case .favorites: change(&favorites)
+        case .watchLater: change(&watchLater)
+        case .history: change(&history)
+        }
         save()
     }
 
-    func clearHistory() { history = []; save() }
-
-    // MARK: Ruajtja
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let s = try? JSONDecoder().decode(Stored.self, from: data) else { return }
-        favorites = s.favorites; playlists = s.playlists; history = s.history
+        favorites = s.favorites
+        watchLater = s.watchLater
+        history = s.history
     }
 
     private func save() {
-        let s = Stored(favorites: favorites, playlists: playlists, history: history)
+        let s = Stored(favorites: favorites, watchLater: watchLater, history: history)
         if let data = try? JSONEncoder().encode(s) { try? data.write(to: fileURL, options: .atomic) }
     }
 }

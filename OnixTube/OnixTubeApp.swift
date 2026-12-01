@@ -9,7 +9,7 @@ extension Color {
 @main
 struct OnixTubeApp: App {
     @StateObject private var library = Library()
-    @StateObject private var player = PlayerController()
+    @StateObject private var browser = BrowserController()
 
     init() {
         // Zëri luan edhe me çelësin e heshtjes, dhe PiP vazhdon kur del nga app-i.
@@ -20,17 +20,13 @@ struct OnixTubeApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(library)
-                .environmentObject(player)
-                .onAppear { player.library = library }
+                .environmentObject(browser)
+                .onAppear { browser.library = library }
                 .onOpenURL { url in
-                    // onixtube://open?url=<link>  ose  onixtube://<videoID>
+                    // onixtube://open?url=<link>
                     let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                        .queryItems?.first(where: { $0.name == "url" })?.value ?? url.host ?? ""
-                    guard let id = VideoLink.videoID(from: text) else { return }
-                    Task {
-                        let video = await YouTubeAPI.details(for: id)
-                        player.play(video)
-                    }
+                        .queryItems?.first(where: { $0.name == "url" })?.value ?? ""
+                    if let target = VideoLink.url(forInput: text) { browser.open(target) }
                 }
                 .tint(.onix)
                 .preferredColorScheme(.dark)
@@ -39,54 +35,27 @@ struct OnixTubeApp: App {
 }
 
 struct RootView: View {
-    @EnvironmentObject private var player: PlayerController
+    @EnvironmentObject private var browser: BrowserController
+    @EnvironmentObject private var library: Library
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        VStack(spacing: 0) {
-            if player.current != nil {
-                PlayerPanel()
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-            TabView {
-                HomeView()
-                    .tabItem { Label("Home", systemImage: "play.rectangle.on.rectangle") }
-                LibraryView()
-                    .tabItem { Label("Library", systemImage: "rectangle.stack") }
-                SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
-            }
+        TabView {
+            HomeView()
+                .tabItem { Label("Home", systemImage: "square.grid.2x2") }
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
-        .animation(.easeInOut(duration: 0.25), value: player.current?.id)
-        .overlay(alignment: .bottom) { ToastView() }
+        .overlay(alignment: .bottom) { ToastView().padding(.bottom, 70) }
+        .fullScreenCover(isPresented: $browser.isPresented) {
+            BrowserScreen()
+                .environmentObject(browser)
+                .environmentObject(library)
+                .preferredColorScheme(.dark)
+                .tint(.onix)
+        }
         .onChange(of: scenePhase) { phase in
-            if phase == .inactive { player.appWillResignActive() }
-        }
-    }
-}
-
-struct ToastView: View {
-    @EnvironmentObject private var player: PlayerController
-
-    var body: some View {
-        Group {
-            if let msg = player.message {
-                Text(msg)
-                    .font(.footnote.weight(.semibold))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.bottom, 64)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: player.message)
-        .task(id: player.message) {
-            guard player.message != nil else { return }
-            do {
-                try await Task.sleep(nanoseconds: 2_500_000_000)
-                player.message = nil
-            } catch {}
+            if phase == .inactive { browser.appWillResignActive() }
         }
     }
 }
