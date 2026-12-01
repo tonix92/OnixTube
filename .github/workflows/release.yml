@@ -11,6 +11,9 @@ name: OnixTube release → App Store Connect
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'release-*'
 
 env:
   TEAM_ID: JNUUY2LWH5
