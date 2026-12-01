@@ -14,7 +14,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: app.onixtube.ios
       vars:
-        APP_STORE_APP_ID: 0000000000        # Apple ID e app-it nga App Store Connect (App Information)
+        APP_STORE_APP_ID: 6841499518        # OnixTube në App Store Connect
       xcode: latest
     scripts:
       - name: Insert YouTube API key (from Codemagic secret YOUTUBE_API_KEY)
