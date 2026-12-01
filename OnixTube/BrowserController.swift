@@ -82,7 +82,9 @@ final class BrowserController: NSObject, ObservableObject {
 
     func goBack() { webView.goBack() }
     func goForward() { webView.goForward() }
-    func reloadOrStop() { isLoading ? webView.stopLoading() : webView.reload() }
+    func reloadOrStop() {
+        if isLoading { webView.stopLoading() } else { webView.reload() }
+    }
 
     // MARK: - Biblioteka
 
@@ -107,8 +109,9 @@ final class BrowserController: NSObject, ObservableObject {
     // MARK: - Picture in Picture
 
     func togglePiP() {
-        webView.evaluateJavaScript("window.__onixPiP ? window.__onixPiP('toggle') : 'none'") { [weak self] result in
-            guard case .success(let value) = result, let state = value as? String else { return }
+        webView.evaluateJavaScript("window.__onixPiP ? window.__onixPiP('toggle') : 'none'",
+                                   completionHandler: { [weak self] value, _ in
+            guard let state = value as? String else { return }
             Task { @MainActor in
                 switch state {
                 case "none": self?.message = String(localized: "Play a video first")
@@ -116,7 +119,7 @@ final class BrowserController: NSObject, ObservableObject {
                 default: break
                 }
             }
-        }
+        })
     }
 
     /// Kur del nga app-i ndërsa luhet një video, kalon vetë në PiP.
