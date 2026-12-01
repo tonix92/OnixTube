@@ -10,6 +10,10 @@ targets:
     platform: iOS
     sources:
       - path: OnixTube
+        excludes:
+          - adblock.js
+      - path: OnixTube/adblock.js
+        buildPhase: resources
     info:
       path: OnixTube/Info.plist
       properties:

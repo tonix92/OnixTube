@@ -32,10 +32,9 @@ final class BrowserController: NSObject, ObservableObject {
         config.mediaTypesRequiringUserActionForPlayback = []
         config.applicationNameForUserAgent = Config.safariUserAgentSuffix
         config.websiteDataStore = .default()   // mban hyrjen në llogari (cookies)
-        config.userContentController.addUserScript(
-            WKUserScript(source: Self.pipScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
+        installScripts()
 
         webView.allowsBackForwardNavigationGestures = true
         webView.navigationDelegate = self
@@ -65,6 +64,39 @@ final class BrowserController: NSObject, ObservableObject {
                 Task { @MainActor in self?.progress = wv.estimatedProgress }
             }
         ]
+    }
+
+    // MARK: - Skriptet (bllokuesi i reklamave, SponsorBlock, PiP)
+
+    static let settingDefaults: [String: Any] = [
+        "adblock": true, "sponsorblock": true, "hideShorts": false, "backgroundPlay": true,
+        "sb_sponsor": true, "sb_selfpromo": true, "sb_interaction": true,
+        "sb_intro": false, "sb_outro": false, "sb_music_offtopic": false
+    ]
+
+    private func installScripts() {
+        UserDefaults.standard.register(defaults: Self.settingDefaults)
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+
+        var cfg: [String: Any] = ["speed": 1]
+        for key in Self.settingDefaults.keys { cfg[key] = UserDefaults.standard.bool(forKey: key) }
+        if let data = try? JSONSerialization.data(withJSONObject: cfg),
+           let json = String(data: data, encoding: .utf8) {
+            ucc.addUserScript(WKUserScript(source: "window.__tubefreeCfg = \(json);",
+                                           injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        if let url = Bundle.main.url(forResource: "adblock", withExtension: "js"),
+           let js = try? String(contentsOf: url, encoding: .utf8) {
+            ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        ucc.addUserScript(WKUserScript(source: Self.pipScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+    }
+
+    /// Thirret kur ndryshohen cilësimet: rinstalon skriptet dhe rifreskon faqen.
+    func applySettings() {
+        installScripts()
+        if webView.url != nil { webView.reload() }
     }
 
     // MARK: - Navigimi

@@ -2,7 +2,12 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var library: Library
+    @EnvironmentObject private var browser: BrowserController
     @AppStorage("autoPiP") private var autoPiP = true
+    @AppStorage("adblock") private var adblock = true
+    @AppStorage("sponsorblock") private var sponsorblock = true
+    @AppStorage("hideShorts") private var hideShorts = false
+    @AppStorage("backgroundPlay") private var backgroundPlay = true
     @State private var confirmClear = false
 
     private var version: String {
@@ -19,6 +24,21 @@ struct SettingsView: View {
                 } footer: {
                     Text("When a video is playing and you leave the app, it keeps playing in a small floating window.")
                 }
+
+                Section {
+                    Toggle("Block ads", isOn: $adblock)
+                    Toggle("Skip sponsor segments (SponsorBlock)", isOn: $sponsorblock)
+                    Toggle("Hide Shorts", isOn: $hideShorts)
+                    Toggle("Background play", isOn: $backgroundPlay)
+                } header: {
+                    Text(verbatim: "YouTube")
+                } footer: {
+                    Text("Changes apply when the page reloads.")
+                }
+                .onChange(of: adblock) { _ in browser.applySettings() }
+                .onChange(of: sponsorblock) { _ in browser.applySettings() }
+                .onChange(of: hideShorts) { _ in browser.applySettings() }
+                .onChange(of: backgroundPlay) { _ in browser.applySettings() }
 
                 Section("How to use") {
                     Label("Open a site, sign in if you like, and play any video", systemImage: "play.rectangle")
