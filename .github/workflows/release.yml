@@ -32,16 +32,25 @@ jobs:
       - name: Prepare App Store Connect API key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          RAW_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          RAW_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          KID=$(echo "$RAW_KEY_ID" | tr -d '[:space:]')
+          ISS=$(echo "$RAW_ISSUER_ID" | tr -d '[:space:]')
+          # Nëse Key ID (10 karaktere) dhe Issuer ID (UUID 36 karaktere) janë ngatërruar, i kthejmë.
+          if [ ${#KID} -eq 36 ] && [ ${#ISS} -eq 10 ]; then
+            echo "Key ID and Issuer ID were swapped – fixing automatically."
+            TMP=$KID; KID=$ISS; ISS=$TMP
+          fi
+          echo "::add-mask::$KID"
+          echo "::add-mask::$ISS"
+          echo "ASC_KEY_ID=$KID" >> $GITHUB_ENV
+          echo "ASC_ISSUER_ID=$ISS" >> $GITHUB_ENV
           mkdir -p ~/private_keys
-          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
-          echo "KEY_PATH=$HOME/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> $GITHUB_ENV
+          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${KID}.p8
+          echo "KEY_PATH=$HOME/private_keys/AuthKey_${KID}.p8" >> $GITHUB_ENV
 
       - name: Verify App Store Connect API key
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography
           python3 - <<'PY'
@@ -76,9 +85,6 @@ jobs:
           xcodegen generate
 
       - name: Archive (automatic cloud signing)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           BUILD_NUMBER=$(( GITHUB_RUN_NUMBER + 1 ))
           xcodebuild archive \
@@ -96,9 +102,6 @@ jobs:
             CURRENT_PROJECT_VERSION=$BUILD_NUMBER
 
       - name: Export and upload to App Store Connect
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           cat > build/ExportOptions.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
