@@ -21,7 +21,7 @@ jobs:
   release:
     # Niset me dorë, ose kur mesazhi i commit-it përmban [release].
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
-    runs-on: macos-15
+    runs-on: macos-15-intel   # Intel: zakonisht më pak radhë se arm64
     steps:
       - uses: actions/checkout@v4
 
