@@ -53,7 +53,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 28)
-                .padding(.bottom, 30)
+                .padding(.bottom, 110)   // hapësirë për shiritin lundrues të tab-eve
             }
             .scrollDismissesKeyboard(.immediately)
             .background(Color.black.ignoresSafeArea())
