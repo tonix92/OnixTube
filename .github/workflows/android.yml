@@ -65,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest OnixTube.apk \
+          gh release create android-latest OnixTube.apk OnixTube-play.aab \
             --title "OnixTube për Android (build ${{ github.run_number }})" \
             --notes "Shkarko OnixTube.apk në telefon dhe hape për ta instaluar." \
             --latest=false
