@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home">Kreu</string>
+    <string name="settings">Cilësimet</string>
+    <string name="optimized">E optimizuar</string>
+    <string name="browser">Shfletues</string>
+    <string name="search_hint">Kërko ose shkruaj adresën</string>
+    <string name="paste_link">Ngjit linkun</string>
+    <string name="no_link">Nuk ka link të kopjuar</string>
+    <string name="favorites">Të preferuarat</string>
+    <string name="watch_later">Shiko më vonë</string>
+    <string name="history">Historiku</string>
+    <string name="nothing_here">Ende nuk ka asgjë këtu</string>
+    <string name="clear">Pastro</string>
+    <string name="close">Mbyll</string>
+    <string name="reload">Rifresko</string>
+    <string name="back">Prapa</string>
+    <string name="forward">Përpara</string>
+    <string name="favorite">E preferuar</string>
+    <string name="more">Më shumë</string>
+    <string name="add_watch_later">Shto te Shiko më vonë</string>
+    <string name="remove_watch_later">Hiq nga Shiko më vonë</string>
+    <string name="added_favorites">U shtua te të preferuarat</string>
+    <string name="removed_favorites">U hoq nga të preferuarat</string>
+    <string name="added_watch_later">U shtua te Shiko më vonë</string>
+    <string name="removed_watch_later">U hoq nga Shiko më vonë</string>
+    <string name="share">Ndaj</string>
+    <string name="copy_link">Kopjo linkun</string>
+    <string name="link_copied">Linku u kopjua</string>
+    <string name="open_in_browser">Hap në shfletues</string>
+    <string name="play_video_first">Luaj një video fillimisht</string>
+    <string name="auto_pip">Picture in Picture automatik</string>
+    <string name="auto_pip_footer">Kur luhet një video dhe del nga app-i, ajo vazhdon në një dritare të vogël lundruese.</string>
+    <string name="block_ads">Blloko reklamat</string>
+    <string name="sponsorblock">Kapërce pjesët e sponsorizuara (SponsorBlock)</string>
+    <string name="hide_shorts">Fshih Shorts</string>
+    <string name="background_play">Luajtje në sfond</string>
+    <string name="changes_reload">Ndryshimet vlejnë kur rifreskohet faqja.</string>
+    <string name="clear_history">Pastro historikun</string>
+    <string name="stored_locally">Të preferuarat, lista Shiko më vonë dhe historiku ruhen vetëm në këtë pajisje.</string>
+    <string name="about">Rreth app-it</string>
+    <string name="version">Versioni</string>
+    <string name="privacy_policy">Politika e privatësisë</string>
+    <string name="support">Ndihmë</string>
+    <string name="disclaimer">OnixTube është shfletues për faqet e videove. Videot dhe llogaritë vijnë nga secila faqe. OnixTube nuk lidhet me YouTube, Google, Dailymotion, Twitch, Rumble ose Vimeo.</string>
+</resources>
