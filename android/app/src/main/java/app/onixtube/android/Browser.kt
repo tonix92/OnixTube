@@ -162,14 +162,16 @@ class Browser(private val context: Context, private val library: Library, privat
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         scriptHandlers.forEach { it.remove() }
         scriptHandlers.clear()
-        scriptHandlers += WebViewCompat.addDocumentStartJavaScript(webView, configJs() + "\n" + adblockJs, youtubeOrigins)
+        if (!BuildConfig.PLAY_STORE) {
+            scriptHandlers += WebViewCompat.addDocumentStartJavaScript(webView, configJs() + "\n" + adblockJs, youtubeOrigins)
+        }
         scriptHandlers += WebViewCompat.addDocumentStartJavaScript(webView, bridgeJs, setOf("*"))
     }
 
     /** Për WebView të vjetra pa skripte "document start". */
     private fun injectFallback(pageUrl: String) {
         val host = Uri.parse(pageUrl).host ?: ""
-        if (host.endsWith("youtube.com")) webView.evaluateJavascript(configJs() + "\n" + adblockJs, null)
+        if (!BuildConfig.PLAY_STORE && host.endsWith("youtube.com")) webView.evaluateJavascript(configJs() + "\n" + adblockJs, null)
         webView.evaluateJavascript(bridgeJs, null)
     }
 

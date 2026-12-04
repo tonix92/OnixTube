@@ -36,13 +36,32 @@ android {
         }
     }
 
+    // Dy versione nga i njëjti kod:
+    //  - sideload: APK me bllokues reklamash, SponsorBlock dhe luajtje në sfond (shkarkohet nga GitHub)
+    //  - play: për Google Play, pa këto veçori
+    flavorDimensions += "store"
+    productFlavors {
+        create("sideload") {
+            dimension = "store"
+            applicationId = "app.onixtube.android"
+            buildConfigField("boolean", "PLAY_STORE", "false")
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        create("play") {
+            dimension = "store"
+            applicationId = "app.onixtube"
+            buildConfigField("boolean", "PLAY_STORE", "true")
+            // Çelësi i ngarkimit për Google Play (nga GitHub Secrets).
+            val release = signingConfigs.getByName("release")
+            signingConfig = if (release.storeFile != null) release else signingConfigs.getByName("debug")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val release = signingConfigs.getByName("release")
-            signingConfig = if (release.storeFile != null) release else signingConfigs.getByName("debug")
         }
     }
 
@@ -51,7 +70,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {

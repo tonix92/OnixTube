@@ -414,6 +414,7 @@ fun SettingsScreen(activity: MainActivity) {
         }
         Text(stringResource(R.string.auto_pip_footer), color = Color(0xFF8E8E93), fontSize = 13.sp)
 
+        if (!BuildConfig.PLAY_STORE) {
         Text("YouTube", color = Color(0xFF8E8E93), fontSize = 13.sp)
         SettingsCard {
             ToggleRow(stringResource(R.string.block_ads), adblock) { adblock = it; prefs.adblock = it; activity.browser.applySettings() }
@@ -422,6 +423,7 @@ fun SettingsScreen(activity: MainActivity) {
             ToggleRow(stringResource(R.string.background_play), background) { background = it; prefs.backgroundPlay = it; activity.browser.applySettings() }
         }
         Text(stringResource(R.string.changes_reload), color = Color(0xFF8E8E93), fontSize = 13.sp)
+        }
 
         SettingsCard {
             Text(stringResource(R.string.clear_history), color = Color(0xFFFF5A5A),

@@ -41,17 +41,24 @@ jobs:
             echo "No release key – the APK is signed with a debug key."
           fi
 
-      - name: Build APK
+      - name: Build APK (sideload) and AAB (Google Play)
         working-directory: android
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleSideloadRelease bundlePlayRelease --no-daemon --stacktrace
 
-      - name: Collect APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk OnixTube.apk
+      - name: Collect files
+        run: |
+          cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk OnixTube.apk
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab OnixTube-play.aab
 
       - uses: actions/upload-artifact@v4
         with:
           name: OnixTube-apk
           path: OnixTube.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OnixTube-play-aab
+          path: OnixTube-play.aab
 
       - name: Publish download link
         env:
