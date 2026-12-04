@@ -9,6 +9,9 @@ on:
     paths:
       - '.github/workflows/android-screenshots.yml'
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -50,3 +53,11 @@ jobs:
         with:
           name: play-screenshots
           path: shots/
+
+      - name: Publish screenshots to release "play-screenshots"
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete play-screenshots -y --cleanup-tag || true
+          gh release create play-screenshots shots/*.png --title "Play screenshots" --notes "Screenshot-e për Google Play" --prerelease
