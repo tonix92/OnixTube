@@ -18,6 +18,28 @@
   if (window.__tubefreeLoaded) return;
   window.__tubefreeLoaded = true;
 
+  /* ---------------- Splash: "By ToniX" ---------------- */
+  (function splash() {
+    function show() {
+      if (!document.body) { setTimeout(show, 50); return; }
+      var s = document.createElement('div');
+      s.id = 'tubefree-splash';
+      s.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483647;' +
+        'background:#0f0f0f;display:-webkit-box;display:-webkit-flex;display:flex;' +
+        '-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;' +
+        '-webkit-box-align:center;-webkit-align-items:center;align-items:center;' +
+        '-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;' +
+        'font-family:Roboto,Arial,sans-serif;opacity:1;-webkit-transition:opacity .6s;transition:opacity .6s;';
+      s.innerHTML =
+        '<div style="font-size:96px;font-weight:900;color:#fff;letter-spacing:2px">Tube<span style="color:#ff2d2d">Free</span></div>' +
+        '<div style="margin-top:18px;font-size:40px;color:#a88cfa;letter-spacing:6px">By ToniX</div>';
+      document.body.appendChild(s);
+      setTimeout(function () { s.style.opacity = '0'; }, 2200);
+      setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 2900);
+    }
+    show();
+  })();
+
   var KEY = { RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39, OK: 13, BACK: 461, BACK_TIZEN: 10009 };
 
   // Samsung Tizen: butonat me ngjyra duhen regjistruar që t'i marrë faqja.
