@@ -1,0 +1,14 @@
+{
+  "name": "tubefree-tizen",
+  "appName": "TubeFree",
+  "version": "1.0.0",
+  "description": "TubeFree: YouTube TV pa reklama, me SponsorBlock dhe sleep timer, për Samsung TV me TizenBrew.",
+  "packageType": "mods",
+  "websiteURL": "https://www.youtube.com/tv",
+  "main": "dist/userScript.js",
+  "keys": ["ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue", "MediaPlayPause", "MediaFastForward", "MediaRewind"],
+  "files": ["dist/userScript.js", "README.md"],
+  "keywords": ["tizenbrew", "tizen", "samsung", "tv", "youtube"],
+  "repository": { "type": "git", "url": "git+https://github.com/tonix92/OnixTube.git", "directory": "tv/samsung" },
+  "license": "MIT"
+}

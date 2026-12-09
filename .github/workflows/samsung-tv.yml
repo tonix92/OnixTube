@@ -1,0 +1,30 @@
+name: Samsung TV module (npm)
+
+# Publikon modulin TizenBrew "tubefree-tizen" në npm.
+# Kërkon sekretin NPM_TOKEN (npmjs.com → Access Tokens → Granular, me të drejtë "Read and write").
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tv/samsung/**'
+      - '.github/workflows/samsung-tv.yml'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish (vetëm nëse versioni është i ri)
+        working-directory: tv/samsung
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::warning::Shto sekretin NPM_TOKEN në GitHub për ta publikuar modulin."; exit 0; fi
+          V=$(node -p "require('./package.json').version")
+          if npm view tubefree-tizen@$V version >/dev/null 2>&1; then echo "Versioni $V është tashmë në npm."; exit 0; fi
+          npm publish --access public
