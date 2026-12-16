@@ -11,24 +11,29 @@ struct Site: Identifiable {
 
     static let all: [Site] = [
         Site(id: "youtube", name: "YouTube", subtitle: "Optimized",
-             url: URL(string: "https://m.youtube.com")!, symbol: "play.rectangle.fill",
-             color: Color(red: 0.93, green: 0.20, blue: 0.18)),
+             url: URL(string: "https://m.youtube.com")!, symbol: "play.fill",
+             color: .onixTile),
         Site(id: "ytmusic", name: "YouTube Music", subtitle: "Optimized",
              url: URL(string: "https://music.youtube.com")!, symbol: "music.note",
-             color: Color(red: 0.85, green: 0.15, blue: 0.25)),
+             color: .onixTile),
         Site(id: "dailymotion", name: "Dailymotion", subtitle: "Browser",
              url: URL(string: "https://www.dailymotion.com")!, symbol: "play.tv.fill",
-             color: Color(red: 0.13, green: 0.35, blue: 0.95)),
+             color: .onixTile),
         Site(id: "twitch", name: "Twitch", subtitle: "Browser",
-             url: URL(string: "https://m.twitch.tv")!, symbol: "bubble.left.fill",
-             color: Color(red: 0.57, green: 0.27, blue: 1.0)),
+             url: URL(string: "https://m.twitch.tv")!, symbol: "dot.radiowaves.left.and.right",
+             color: .onixTile),
         Site(id: "rumble", name: "Rumble", subtitle: "Browser",
              url: URL(string: "https://rumble.com")!, symbol: "play.circle.fill",
-             color: Color(red: 0.42, green: 0.73, blue: 0.24)),
+             color: .onixTile),
         Site(id: "vimeo", name: "Vimeo", subtitle: "Browser",
              url: URL(string: "https://vimeo.com/watch")!, symbol: "film.fill",
-             color: Color(red: 0.10, green: 0.68, blue: 0.85))
+             color: .onixTile)
     ]
+}
+
+extension Color {
+    /// Ngjyrë neutrale për pllakat (pa ngjyrat e markave të tjera).
+    static let onixTile = Color(red: 0.36, green: 0.27, blue: 0.62)
 }
 
 struct HomeView: View {

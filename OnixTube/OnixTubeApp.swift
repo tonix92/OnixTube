@@ -38,13 +38,17 @@ struct RootView: View {
     @EnvironmentObject private var browser: BrowserController
     @EnvironmentObject private var library: Library
     @Environment(\.scenePhase) private var scenePhase
+    // Skeda fillestare; mund të zgjidhet me argumentin "-OnixTab 1" (për screenshot-e).
+    @State private var tab = UserDefaults.standard.integer(forKey: "OnixTab")
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             HomeView()
                 .tabItem { Label("Home", systemImage: "square.grid.2x2") }
+                .tag(0)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(1)
         }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, 70) }
         .fullScreenCover(isPresented: $browser.isPresented) {
