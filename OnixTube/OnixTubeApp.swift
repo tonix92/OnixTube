@@ -21,7 +21,13 @@ struct OnixTubeApp: App {
             RootView()
                 .environmentObject(library)
                 .environmentObject(browser)
-                .onAppear { browser.library = library }
+                .onAppear {
+                    browser.library = library
+                    // Për screenshot-e: "-OnixOpenURL <link>" hap direkt një faqe.
+                    if let s = UserDefaults.standard.string(forKey: "OnixOpenURL"), let u = URL(string: s) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { browser.open(u) }
+                    }
+                }
                 .onOpenURL { url in
                     // onixtube://open?url=<link>
                     let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
