@@ -1,0 +1,31 @@
+name: Copy screenshots to store-assets branch
+
+# Kopjon screenshot-et nga release-et në degën "store-assets" (që lexohen si skedarë të repo-s).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/store-assets.yml'
+  workflow_run:
+    workflows: ["iOS screenshots (App Store)"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir work && cd work
+          git init -q -b store-assets
+          gh release download ios-screenshots -R "$GITHUB_REPOSITORY" -D ios || true
+          ls -la ios || true
+          git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Store screenshots" || exit 0
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-assets
