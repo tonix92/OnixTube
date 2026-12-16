@@ -55,9 +55,8 @@ jobs:
           xcrun simctl launch "$DEV" $ID -OnixTab 1; sleep 5
           xcrun simctl io "$DEV" screenshot shots/3_settings.png
           xcrun simctl terminate "$DEV" $ID; sleep 1
-          xcrun simctl launch "$DEV" $ID -OnixTab 0; sleep 4
-          xcrun simctl openurl "$DEV" "onixtube://open?url=https%3A%2F%2Ftonix92.github.io%2FOnixTube%2Fdemo.html"
-          sleep 25
+          xcrun simctl launch "$DEV" $ID -OnixTab 0 -OnixOpenURL "https://tonix92.github.io/OnixTube/demo.html"
+          sleep 30
           xcrun simctl io "$DEV" screenshot shots/2_browser.png
           ls -la shots
 
